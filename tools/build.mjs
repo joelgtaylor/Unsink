@@ -23,7 +23,9 @@ const scripts = () =>
     .join('');
 
 export function build() {
-  return read('page.html').replace(/\/\* @include (\S+) \*\/\n/g, (_, path) => (path === 'js' ? scripts() : read(path)));
+  return read('page.html').replace(/\/\* @include (\S+) \*\/\n/g, (_, path) =>
+    path === 'js' ? scripts() : read(path),
+  );
 }
 
 function serve(port = Number(process.env.PORT) || 8080) {
