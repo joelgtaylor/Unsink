@@ -45,7 +45,7 @@ The bell reads vortex strength near it from the same pass. Each ring you blow ca
 
 ## The picture
 
-`DRAW` in `04-shaders-picture.js` does everything in one pass per pixel: exact ray-box tests for walls and gates, sphere tracing for solids and hands, then a march through the water for vortex threads, light shafts and haze. `src/js/09-view.js` works out the hand poses, runs the pass, and adds bloom and tone mapping.
+`DRAW` in `04-shaders-picture.js` does everything in one pass per pixel: exact ray-box tests for walls and gates, sphere tracing for solids and hands (`hands()` is the glove's shape, `seam()` its stitching), then a march through the water for vortex threads, light shafts and haze. `src/js/09-view.js` works out the hand poses, runs the pass, and adds bloom and tone mapping.
 
 ## Debugging
 

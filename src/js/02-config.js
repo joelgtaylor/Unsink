@@ -5,7 +5,7 @@
    equations backwards. See docs/how-it-works.md.
 
    MU μ, DT time step, N cells per side, TX × TY how the N slices are tiled in a texture,
-   FL sand height, YS surface height, NO most solids, NB most boxes, NG most gates, NH capsules per hand */
+   FL sand height, YS surface height, NO most solids, NB most boxes, NG most gates, NH geometry slots per hand */
 const MU = 0.35,
   DT = 0.2,
   N = 96,
@@ -16,7 +16,7 @@ const MU = 0.35,
   NO = 4,
   NB = 24,
   NG = 2,
-  NH = 13;
+  NH = 18;
 const H = `#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;
 #define N ${N}
