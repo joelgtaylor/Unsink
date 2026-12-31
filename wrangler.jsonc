@@ -1,0 +1,11 @@
+{
+  // Hosting on Cloudflare: dist/ is served as static files, with no server code.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "unsink",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+  },
+}

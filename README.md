@@ -12,7 +12,7 @@ The water is a live quantum superfluid, solved on the GPU in a 96 × 96 × 96 gr
 
 ## Play
 
-Open `dist/index.html` in a browser with WebGL 2. The whole game is that one file.
+Play it at **[unsink.joelgtaylor.workers.dev](https://unsink.joelgtaylor.workers.dev/)**, or open `dist/index.html` in a browser with WebGL 2. The whole game is that one file.
 
 It is built for phones, held sideways. To play your working copy on a phone on the same Wi-Fi:
 
@@ -47,6 +47,8 @@ npm run test:play -- 5     # just level 5
 ```
 
 `dist/index.html` is committed so the game can be played straight from a checkout. Run `npm run build` before you commit.
+
+Every push to `main` is built and deployed by Cloudflare, using `wrangler.jsonc`. A build that fails the level checks is not deployed.
 
 | Path              | What's there                                                          |
 | ----------------- | --------------------------------------------------------------------- |
