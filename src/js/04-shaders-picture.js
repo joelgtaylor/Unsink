@@ -96,24 +96,35 @@ vec3 stone(vec3 p, vec3 n) {
   c = mix(c, vec3(.10, .23, .13), smoothstep(.45, .85, vn(u * .21 + 7.) + (a.y > .5 ? .12 : 0.)) * .75);
   return c * mix(.52, 1., m);
 }
-/* gloves and sleeves: tapered capsules melted together, in view space */
+/* Glove anatomy in view space: a flattened palm and separate articulated digits. */
+float handCap(vec3 p, int i) {
+  vec3 q = p - uHa[i].xyz, b = uHb[i].xyz - uHa[i].xyz;
+  float h = clamp(dot(q, b) / max(dot(b, b), 1e-6), 0., 1.);
+  return length(q - b * h) - mix(uHa[i].w, uHb[i].w, h);
+}
+float handJoin(float a, float b, float width) {
+  float k = max(width - abs(a - b), 0.) / width;
+  return min(a, b) - k * k * width * .25;
+}
 float hands(vec3 p, int a, out float sl) {
-  float d = 1e3;
-  float f = 0.;
-  for (int i = a; i < a + ${NH}; i++) {
-    vec3 q = p - uHa[i].xyz, b = uHb[i].xyz - uHa[i].xyz;
-    float h = clamp(dot(q, b) / dot(b, b), 0., 1.);
-    float e = length(q - b * h) - mix(uHa[i].w, uHb[i].w, h);
-    if (i == a + ${NH - 1}) {
-      f = e;
-    } else {
-      float k = max(.09 - abs(d - e), 0.) / .09;
-      d = min(d, e) - k * k * .0225;
-    }
+  vec3 q = p - uHa[a].xyz, f = uHb[a].xyz, n = uHa[a + 1].xyz;
+  vec3 local = vec3(dot(q, f), dot(q, cross(n, f)), dot(q, n));
+  vec3 r = vec3(uHb[a].w, uHa[a].w, uHa[a + 1].w);
+  float k0 = length(local / r), k1 = length(local / (r * r));
+  float palm = k1 > 1e-5 ? k0 * (k0 - 1.) / k1 : -r.z;
+  palm = handJoin(palm, handCap(p, a + 2), .07);
+  float digits = 1e3;
+  for (int j = 0; j < 4; j++) {
+    int i = a + 3 + j * 3;
+    float finger = handJoin(handCap(p, i), handCap(p, i + 1), .025);
+    finger = handJoin(finger, handCap(p, i + 2), .025);
+    digits = min(digits, finger);
   }
-  sl = f < d ? 1. : 0.;
-  float k = max(.12 - abs(d - f), 0.) / .12;
-  return min(d, f) - k * k * .03;
+  float thumb = handJoin(handCap(p, a + 15), handCap(p, a + 16), .045);
+  float d = handJoin(palm, min(digits, thumb), .045);
+  float sleeve = handCap(p, a + ${NH - 1});
+  sl = sleeve < d ? 1. : 0.;
+  return handJoin(d, sleeve, .065);
 }
 void main() {
   vec2 u = (2. * gl_FragCoord.xy - uRes) / sqrt(uRes.x * uRes.y) * uTan;

@@ -101,7 +101,7 @@ function handPose(dt) {
     const T = cross(Nn, Fd).map((x) => x * s),
       c = P[3],
       o = h * NH * 4,
-      Z = 1.28,
+      Z = 1.10,
       at = (x, y, z) => add(add(add(Wr, Fd, x * Z), T, y * Z), Nn, z * Z);
     let n = 0;
     const cap = (p, q, r1, r2) => {
@@ -110,31 +110,49 @@ function handPose(dt) {
       hB.set([...q, r2 * z], o + n * 4);
       n++;
     };
-    const ln = [0.66, 0.76, 0.7, 0.54],
-      kn = [0.86, 0.9, 0.86, 0.78];
-    const K = (i) => at(kn[i], 0.3 - 0.195 * i, 0);
-    cap(Wr, K(0), 0.2, 0.15);
-    cap(
-      Wr,
-      add(K(1), K(2)).map((x) => x / 2),
-      0.21,
-      0.16,
-    );
-    cap(Wr, K(3), 0.19, 0.13);
+    // The first two slots describe an oriented, flattened palm, not capsules.
+    // Local +y points towards the thumb and +z towards the palm surface.
+    hA.set([...at(0.43, 0, 0), 0.33 * Z], o);
+    hB.set([...Fd, 0.49 * Z], o);
+    hA.set([...Nn, 0.145 * Z], o + 4);
+    hB.set([0, 0, 0, 0], o + 4);
+    n = 2;
+    cap(Wr, at(0.31, 0, 0), 0.145, 0.165);
+
+    // Index, middle, ring, little: different knuckle heights, lengths and girths.
+    const ln = [0.69, 0.77, 0.72, 0.56],
+      kn = [0.79, 0.85, 0.81, 0.70],
+      offsets = [0.237, 0.073, -0.088, -0.235],
+      radii = [0.092, 0.095, 0.088, 0.076];
     for (let i = 0; i < 4; i++) {
-      const sp = (1.5 - i) * 0.17,
-        k = c * (1 + 0.18 * i),
-        d1 = [Math.cos(k), sp, Math.sin(k)],
-        d2 = [Math.cos(k * 2.4), sp, Math.sin(k * 2.4)],
-        m = at(kn[i] + d1[0] * ln[i] * 0.55, 0.3 - 0.195 * i + d1[1] * ln[i], d1[2] * ln[i] * 0.55),
-        e = add(add(add(m, Fd, d2[0] * ln[i] * 0.45 * Z), T, d2[1] * ln[i] * 0.4 * Z), Nn, d2[2] * ln[i] * 0.45 * Z);
-      cap(K(i), m, 0.122, 0.108);
-      cap(m, e, 0.108, 0.082);
+      let p = at(kn[i], offsets[i], -0.012);
+      const spread = (1.5 - i) * 0.035,
+        k = c * (1 + 0.15 * i),
+        r = radii[i],
+        fractions = [0.47, 0.32, 0.21],
+        bends = [k, k * 1.9 + 0.04, k * 2.65 + 0.07],
+        widths = [r, r * 0.91, r * 0.8, r * 0.66];
+      for (let j = 0; j < 3; j++) {
+        const angle = bends[j],
+          length = ln[i] * fractions[j] * Z,
+          q = add(
+            add(add(p, Fd, Math.cos(angle) * length), T, spread * length),
+            Nn,
+            Math.sin(angle) * length,
+          );
+        cap(p, q, widths[j], widths[j + 1]);
+        p = q;
+      }
     }
-    cap(at(0.22, 0.2, 0.03), at(0.66, 0.52, 0.14), 0.15, 0.095);
+    // Opposable thumb: angled metacarpal and a separate distal joint.
+    const thumbBase = at(0.24, 0.22, 0.025),
+      thumbJoint = at(0.45, 0.44 - c * 0.12, 0.08 + c * 0.18),
+      thumbTip = at(0.72 - c * 0.1, 0.50 - c * 0.3, 0.11 + c * 0.48);
+    cap(thumbBase, thumbJoint, 0.125, 0.092);
+    cap(thumbJoint, thumbTip, 0.092, 0.07);
     const sh = [1.7 * s, -2.1, -0.3],
       E = add(Wr, norm(add(add(sh, [0.7 * s, -0.5, 0]), Wr, -1)), 2.5);
-    cap(E, add(Wr, Fd, -0.06), 0.34, 0.205);
+    cap(E, add(Wr, Fd, -0.06), 0.30, 0.17);
     const mid = add(Wr, Fd, 0.75);
     hS.push(
       ...add(
