@@ -28,13 +28,13 @@ function setCam() {
 }
 /* right hand through one breaststroke: [phase, wrist, finger direction, palm normal, curl]; the left is its mirror */
 const KEYS = [
-  [0, [0.42, -0.62, 4.1], [-0.1, 0.42, 1], [0.15, -1, 0.05], 0.08],
-  [0.2, [0.62, -0.6, 4.4], [0.1, 0.38, 1], [0.5, -0.85, 0], 0.05],
+  [0, [0.42, -0.62, 4.1], [-0.1, 0.62, 1], [0.15, -1, 0.05], 0.08],
+  [0.2, [0.62, -0.6, 4.4], [0.1, 0.58, 1], [0.5, -0.85, 0], 0.05],
   [0.42, [2.05, -0.62, 3.75], [0.75, 0.42, 0.75], [0.55, -0.25, -0.8], 0.16],
   [0.6, [2.25, -1.15, 2.6], [0.95, -0.15, 0.25], [0.1, -0.35, -0.95], 0.22],
   [0.76, [1.0, -1.45, 2.2], [-0.45, 0.25, 0.85], [-0.75, -0.6, -0.2], 0.25],
   [0.88, [0.45, -1.05, 2.9], [-0.2, 0.45, 0.9], [-0.35, -0.95, 0.25], 0.14],
-  [1, [0.42, -0.62, 4.1], [-0.1, 0.42, 1], [0.15, -1, 0.05], 0.08],
+  [1, [0.42, -0.62, 4.1], [-0.1, 0.62, 1], [0.15, -1, 0.05], 0.08],
 ];
 const mix3 = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
 function pose(ph) {
@@ -67,9 +67,9 @@ function handPose(dt) {
           -0.98 + 0.1 * Math.sin(sway * 1.3 + h * 2),
           3.15 + 0.14 * Math.cos(sway + h),
         ],
-        [0.12 + 0.12 * Math.sin(sway + h), 0.55, 1],
+        [0.1 + 0.1 * Math.sin(sway + h), 1.15, 0.72],
         [0.25, -1, 0.1],
-        0.24 + 0.05 * Math.sin(sway + h),
+        0.15 + 0.05 * Math.sin(sway + h),
       ];
     let P = [0, 1, 2].map((i) => mix3(idle[i], st[i], hw));
     P.push(mix(idle[3], st[3], hw));
@@ -101,7 +101,7 @@ function handPose(dt) {
     const T = cross(Nn, Fd).map((x) => x * s),
       c = P[3],
       o = h * NH * 4,
-      Z = 1.10,
+      Z = 1.1,
       at = (x, y, z) => add(add(add(Wr, Fd, x * Z), T, y * Z), Nn, z * Z);
     let n = 0;
     const cap = (p, q, r1, r2) => {
@@ -112,18 +112,18 @@ function handPose(dt) {
     };
     // The first two slots describe an oriented, flattened palm, not capsules.
     // Local +y points towards the thumb and +z towards the palm surface.
-    hA.set([...at(0.43, 0, 0), 0.33 * Z], o);
+    hA.set([...at(0.43, 0, 0), 0.265 * Z], o);
     hB.set([...Fd, 0.49 * Z], o);
-    hA.set([...Nn, 0.145 * Z], o + 4);
+    hA.set([...Nn, 0.112 * Z], o + 4);
     hB.set([0, 0, 0, 0], o + 4);
     n = 2;
-    cap(Wr, at(0.31, 0, 0), 0.145, 0.165);
+    cap(Wr, at(0.31, 0, 0), 0.128, 0.13);
 
     // Index, middle, ring, little: different knuckle heights, lengths and girths.
     const ln = [0.69, 0.77, 0.72, 0.56],
-      kn = [0.79, 0.85, 0.81, 0.70],
-      offsets = [0.237, 0.073, -0.088, -0.235],
-      radii = [0.092, 0.095, 0.088, 0.076];
+      kn = [0.79, 0.85, 0.81, 0.7],
+      offsets = [0.205, 0.066, -0.075, -0.202],
+      radii = [0.076, 0.079, 0.074, 0.064];
     for (let i = 0; i < 4; i++) {
       let p = at(kn[i], offsets[i], -0.012);
       const spread = (1.5 - i) * 0.035,
@@ -135,24 +135,20 @@ function handPose(dt) {
       for (let j = 0; j < 3; j++) {
         const angle = bends[j],
           length = ln[i] * fractions[j] * Z,
-          q = add(
-            add(add(p, Fd, Math.cos(angle) * length), T, spread * length),
-            Nn,
-            Math.sin(angle) * length,
-          );
+          q = add(add(add(p, Fd, Math.cos(angle) * length), T, spread * length), Nn, Math.sin(angle) * length);
         cap(p, q, widths[j], widths[j + 1]);
         p = q;
       }
     }
     // Opposable thumb: angled metacarpal and a separate distal joint.
-    const thumbBase = at(0.24, 0.22, 0.025),
-      thumbJoint = at(0.45, 0.44 - c * 0.12, 0.08 + c * 0.18),
-      thumbTip = at(0.72 - c * 0.1, 0.50 - c * 0.3, 0.11 + c * 0.48);
-    cap(thumbBase, thumbJoint, 0.125, 0.092);
-    cap(thumbJoint, thumbTip, 0.092, 0.07);
+    const thumbBase = at(0.22, 0.17, 0.02),
+      thumbJoint = at(0.45, 0.4 - c * 0.12, 0.08 + c * 0.18),
+      thumbTip = at(0.74 - c * 0.1, 0.48 - c * 0.3, 0.11 + c * 0.48);
+    cap(thumbBase, thumbJoint, 0.1, 0.077);
+    cap(thumbJoint, thumbTip, 0.077, 0.058);
     const sh = [1.7 * s, -2.1, -0.3],
       E = add(Wr, norm(add(add(sh, [0.7 * s, -0.5, 0]), Wr, -1)), 2.5);
-    cap(E, add(Wr, Fd, -0.06), 0.30, 0.17);
+    cap(E, add(Wr, Fd, -0.06), 0.3, 0.17);
     const mid = add(Wr, Fd, 0.75);
     hS.push(
       ...add(

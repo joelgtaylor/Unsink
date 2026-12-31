@@ -106,10 +106,15 @@ float handJoin(float a, float b, float width) {
   float k = max(width - abs(a - b), 0.) / width;
   return min(a, b) - k * k * width * .25;
 }
+/* the palm narrows from the knuckles to the wrist */
+float palmTaper(float along) {
+  return mix(.74, 1.06, smoothstep(-1., .7, along));
+}
 float hands(vec3 p, int a, out float sl) {
   vec3 q = p - uHa[a].xyz, f = uHb[a].xyz, n = uHa[a + 1].xyz;
   vec3 local = vec3(dot(q, f), dot(q, cross(n, f)), dot(q, n));
   vec3 r = vec3(uHb[a].w, uHa[a].w, uHa[a + 1].w);
+  local.y /= palmTaper(local.x / r.x);
   float k0 = length(local / r), k1 = length(local / (r * r));
   float palm = k1 > 1e-5 ? k0 * (k0 - 1.) / k1 : -r.z;
   palm = handJoin(palm, handCap(p, a + 2), .07);
@@ -125,6 +130,30 @@ float hands(vec3 p, int a, out float sl) {
   float sleeve = handCap(p, a + ${NH - 1});
   sl = sleeve < d ? 1. : 0.;
   return handJoin(d, sleeve, .065);
+}
+/* Orange seams on the back of the glove: a panel on the hand, and a line down each side of every digit. */
+float seam(vec3 p, int a, float blur) {
+  vec3 q = p - uHa[a].xyz, f = uHb[a].xyz, n = uHa[a + 1].xyz;
+  vec2 r = vec2(uHb[a].w, uHa[a].w), u = vec2(dot(q, f), dot(q, cross(n, f))) / r;
+  u.y /= palmTaper(u.x);
+  // a rounded shield rather than an oval, open at the wrist
+  vec2 v = abs(vec2(u.x - .04, u.y)) / vec2(.74, .72);
+  float k = pow(pow(v.x, 3.) + pow(v.y, 3.), 1. / 3.);
+  float line = abs(k - 1.) * .72 * mix(r.y, r.x, smoothstep(.6, 1., v.x)) + .05 * smoothstep(-.45, -.62, u.x), up = -dot(q, n);
+  float best = length(vec3(u, up / uHa[a + 1].w)) - 1.;
+  best *= uHa[a + 1].w;
+  for (int i = a + 3; i < a + ${NH - 1}; i++) {
+    float d = handCap(p, i);
+    if (d < best) {
+      best = d;
+      vec3 b = uHb[i].xyz - uHa[i].xyz, w = p - uHa[i].xyz;
+      float h = clamp(dot(w, b) / dot(b, b), 0., 1.);
+      w -= b * h;
+      line = abs(abs(dot(w, normalize(cross(n, b)))) - .66 * mix(uHa[i].w, uHb[i].w, h));
+      up = -dot(w, n);
+    }
+  }
+  return smoothstep(.0055 + blur, .0055 - blur * .3, line) * smoothstep(0., .02, up);
 }
 void main() {
   vec2 u = (2. * gl_FragCoord.xy - uRes) / sqrt(uRes.x * uRes.y) * uTan;
@@ -199,7 +228,7 @@ void main() {
       continue;
     r2 = sqrt(r2);
     float t = max(b - r2, .35), e = min(b + r2, tE), q;
-    for (int k = 0; k < 34 && t < e; k++) {
+    for (int k = 0; k < 80 && t < e; k++) {
       float d = hands(rv * t, s * ${NH}, q);
       if (d < .004) {
         tE = t;
@@ -326,13 +355,23 @@ void main() {
     vec2 h = vec2(1, -1) * .006;
     vec3 n = normalize(h.xyy * hands(q + h.xyy, a, z) + h.yyx * hands(q + h.yyx, a, z) +
                        h.yxy * hands(q + h.yxy, a, z) + h.xxx * hands(q + h.xxx, a, z));
-    float rim = pow(1. - max(-dot(n, rv), 0.), 3.);
+    float facing = max(-dot(n, rv), 0.), rim = pow(1. - facing, 3.);
     vec3 nw = uBasis * n;
-    vec3 al = mix(vec3(.50, .47, .40), vec3(.035, .042, .050), sl);
+    vec3 al = mix(vec3(.014, .016, .019), vec3(.035, .042, .050), sl);
     float cu = length(q - uHb[a + ${NH - 1}].xyz);
-    if (sl > .5 && cu < .30)
-      al = vec3(.70, .13, .035);
-    e = al * (light(p, nw, .25) * 1.25 + vec3(.10, .16, .18)) + rim * vec3(.05, .13, .15);
+    vec3 lit = light(p, nw, .25) * 1.25 + vec3(.10, .16, .18);
+    if (sl > .5) {
+      if (cu < .30)
+        al = vec3(.70, .13, .035);
+      e = al * lit + rim * vec3(.05, .13, .15);
+    } else {
+      // neoprene: nearly black, with a broad soft sheen from the light above
+      float thread = seam(q, a, tE * 1.3 / sqrt(uRes.x * uRes.y));
+      float gloss = max(dot(reflect(rd, nw), SUN), 0.);
+      vec3 sheen = vec3(.66, .80, .84) * (pow(gloss, 5.) * .06 + pow(gloss, 28.) * .18) +
+                   vec3(.12, .17, .19) * pow(1. - facing, 2.) * .40;
+      e = mix(al * lit + sheen * (.35 + .65 * min(lit, 1.)), vec3(.80, .14, .018) * min(lit, 1.1), thread);
+    }
     o = vec4(col + T * e, 1);
   }
   if (kind != 7)
