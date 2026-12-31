@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Unsink</title>
+<meta name="claude:search" content="Unsink, a first-person underwater puzzle game about reversing time. Swim hand over hand through a flooded stone cistern to reach a glowing pearl in each of seven levels. Reversing time lifts fallen slabs, reopens gates and raises sunken weights, but never moves the player or what they carry. The water is a live quantum superfluid simulated on the GPU. Similar in spirit to Braid or Portal.">
+<link href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..125,400..700&display=swap" rel="stylesheet">
+<style>
+/* @include style/base.css */
+</style></head><body>
+<canvas id="c" aria-label="First-person view in a flooded cistern. Left thumb swims, right thumb looks."></canvas>
+<style>
+/* @include style/game.css */
+</style>
+<div id="hud" hidden><div id="lv" class="fade"><h2 id="ln"></h2><p id="lt"></p></div>
+<div id="clk"><b id="ct">0.0</b>world time</div><button id="menuB">Menu</button>
+<div id="say" class="fade off"></div><div id="info"></div>
+<div id="act"><button id="ring">Blow ring</button><button id="grab" disabled>Grab</button><button id="rew">Reverse time</button></div></div>
+<div id="stick"><i></i></div>
+<div id="menu" class="sheet" hidden><div><h1>Unsink</h1><p>Find the pearl in each flooded room. You can run the world backwards, but time never touches you, or whatever is in your hands. Left thumb swims, right thumb looks.</p>
+<div id="lvls"></div><div class="opts"><button id="oQ"></button><button id="oS"></button><button id="oR">Restart level</button><button id="oF">Full screen</button></div></div></div>
+<div id="win" class="sheet" hidden><div><h2 id="wn"></h2><p id="wt"></p><div class="opts"><button class="go" id="wG"></button><button id="wM">All levels</button></div></div></div>
+<div id="load"><p id="lmsg">Compiling shaders</p><i></i></div>
+
+<script>
+{
+'use strict';
+/* @include js */
+}
+</script></body></html>
